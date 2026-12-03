@@ -286,11 +286,13 @@ below the rule is as far from the rule on every page
 \begin{description}
 \item[v1.7 (2026/12/03)] \key{page footnote} takes a value:
   \key{page footnote=false} takes the key back, for a box or, with
-  \cs{tcbset}, for the boxes that follow.  A box with \key{float} can
-  so be used in a document with \verb|\tcbset{page footnote}|
+  \cs{tcbset}, for the boxes that follow
   (\href{https://github.com/munepi/tcbpagefootnote/issues/1}{issue~1}).
-  Before, the value was not read, and \key{page footnote=false} gave
-  the key.  A \key{breakable} box that has the key only from
+  \key{page footnote} still cannot be used with \key{float}: in a
+  document with \verb|\tcbset{page footnote}|, a box that floats is
+  given \key{page footnote=false}, and its footnotes are footnotes of
+  the box.  Before, the value was not read, and
+  \key{page footnote=false} gave the key.  A \key{breakable} box that has the key only from
   \cs{tcbset} puts each footnote text on the page of its mark when it
   is broken; before, all its footnote texts were put where the box
   ends.  A box gets the code of the key once, also with the key
