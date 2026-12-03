@@ -9,9 +9,12 @@
 %% Cases and the error message to find in the log:
 %%   float    "page footnote" with "float":
 %%            "The key 'page footnote' cannot be used with 'float'."
-%%   after    "after skip" given after "page footnote":
+%%   after    "force nobeforeafter" given after "page footnote":
 %%            "The 'after' code of this box no longer flushes the page
 %%            footnotes."
+%%   value    "page footnote" with a value other than true and false:
+%%            "The key 'page footnote' takes 'true' or 'false', not
+%%            'maybe'."
 %%   defined  the key "page footnote" is defined before the package is
 %%            loaded:
 %%            "The tcolorbox key 'page footnote' is already defined."
@@ -29,8 +32,13 @@
   A float box\footnote{A footnote.}.
   \end{tcolorbox}
 \fi
+\TPFcase{value}
+  \begin{tcolorbox}[page footnote=maybe]
+  A box\footnote{A footnote.}.
+  \end{tcolorbox}
+\fi
 \TPFcase{after}
-  \begin{tcolorbox}[page footnote, after skip=1pt]
+  \begin{tcolorbox}[page footnote, force nobeforeafter]
   A box\footnote{A footnote.}.
   \end{tcolorbox}
 \fi

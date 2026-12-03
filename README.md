@@ -62,10 +62,17 @@ Copy `tcbpagefootnote.sty` and `tcbpagefootnote.lua` to your local TeX tree:
 \tcbset{page footnote}  % for every box
 ```
 
+`page footnote` is the same as `page footnote=true`. `page footnote=false` takes the key back: the footnotes of the box are footnotes of the box, as without the package. It is given to a box, as to a box with `float` in a document with `\tcbset{page footnote}`, or with `\tcbset` for the boxes that follow.
+
+```latex
+\newtcolorbox{floatnote}[1][]{float, page footnote=false, #1}
+```
+
 ## Errors, warnings and limitations
 
-* `page footnote` cannot be used with `float` (error).
-* Keys that set the whole `after` code (such as `after`, `after skip` and `nobeforeafter`) remove the code that puts the footnotes when they come after `page footnote` (error): give them before it, e.g. `[after skip=1pt, page footnote]`.
+* `page footnote` cannot be used with `float` (error). Where `\tcbset` sets the key, give `page footnote=false` to the box that floats.
+* `page footnote` takes `true` or `false`; another value is an error.
+* Keys that set a hook of the box as a whole (`before title`, `before upper`, `before lower`, `after`, `after skip`, `nobeforeafter`) can come before or after `page footnote`: the hooks get the code of the key again when all the options of the box are set. Only `force nobeforeafter`, which sets the `after` code at that time as well, removes the code that puts the footnotes when it comes after `page footnote` (error): give it before the key.
 * In a `multicols` environment, where the footnotes are below all the columns, and inside another box such as a `minipage`, a `breakable` box that is broken puts the footnote texts of all its parts where the box ends, and the package warns.
 * With an engine other than LuaTeX, a footnote inside a box of the content of a broken box (e.g. a `\footnotetext` in a `tabular`) can be put on the page after that of its mark: TeX does not see the mark of such a footnote when the content is split. Also, the footnote text is typeset through `\@footnotetext` with `\insert` redefined; a class or package whose `\@footnotetext` does not use `\insert\footins` is not supported there.
 * With LuaLaTeX, the part of a broken box on a page that has no footnote before the box is up to `\skip\footins` (the space above the footnotes) shorter than without `page footnote`, when the part has no footnote but the rest of the box has one.
@@ -92,6 +99,7 @@ Copy `tcbpagefootnote.sty` and `tcbpagefootnote.lua` to your local TeX tree:
 | `test-basic.tex` | pdflatex, xelatex, lualatex (article, ltjsarticle), platex, uplatex | title/upper/lower, several footnotes, `\footnote[9]`, `\footnotemark`/`\footnotetext`, nested boxes, an ordinary box, `\tcbox`, `\newtcolorbox`, `\tcbset`, a box moved to the next page |
 | `test-hyperref.tex` | pdflatex, xelatex, lualatex, platex, uplatex | `test-basic.tex` with hyperref |
 | `test-breakable.tex` | pdflatex, xelatex, lualatex, platex, uplatex | a box broken by `\tcbbreak` with footnotes in its title, upper and lower part (each footnote on the page of its mark), an unbroken breakable box, an unbreakable box after a broken one |
+| `test-key.tex` | pdflatex, xelatex, lualatex, platex, uplatex; with hyperref, with tagging, in tate | the values of the key, with `\tcbset{page footnote}` for the whole document: a box that has the key only from `\tcbset`, also broken by `\tcbbreak`; `page footnote=false` for a box, also with `float`; `page footnote=true`; the key given again after `false` or after `after skip`; `\tcbset{page footnote=false}` in a group; `before title`, `before upper`, `before lower`, `after` and `after skip` after the key |
 | `test-breakable-long.tex` | pdflatex, xelatex, lualatex (article, ltjsarticle), platex (jarticle, jsarticle), uplatex; with hyperref | boxes that TeX breaks across several pages: a box that starts in the middle of a page, footnotes of one and of several lines in every part, a footnote only in the last part, `height fixed for`, boxes inside a broken box |
 | `test-twocolumn.tex` | pdflatex, xelatex, lualatex, platex, uplatex; with ftnright | boxes broken across the two columns of LaTeX (`\twocolumn`): a part that fills the right column and has footnotes, a box from the right column to the left column of the next page; with ftnright, `\count\footins` and `\skip\footins` differ from column to column |
 | `test-nested.tex` | pdflatex, xelatex, lualatex (article, ltjsarticle), platex, uplatex; with hyperref, with tagging, in tate | with tcbnestbreak: breakable boxes with `page footnote` inside a breakable box, three levels deep, with footnotes in a title and in a lower part; an unbreakable box inside; a box without the key |
@@ -99,7 +107,7 @@ Copy `tcbpagefootnote.sty` and `tcbpagefootnote.lua` to your local TeX tree:
 | `test-tagging.tex` | pdflatex, xelatex, lualatex, platex, uplatex | `test-basic.tex` (and `test-breakable.tex`, `test-breakable-long.tex`, `test-japanese.tex`, with hyperref) with `\DocumentMetadata{tagging=on}`; pLaTeX and upLaTeX do not write a structure tree, so only the log is checked |
 | `test-tate.tex` | platex (tarticle), uplatex (utarticle), lualatex (ltjtarticle) | `test-basic.tex`, `test-breakable.tex` and `test-breakable-long.tex` in tate, with pxpgftate for pLaTeX and upLaTeX |
 | `test-nosplit.tex` | pdflatex, xelatex, lualatex (article, ltjsarticle), platex (jarticle, jsarticle), uplatex; with hyperref, with tagging | with footnotenosplit: footnotes that TeX moves to the next page as a whole, of the body text, of an unbreakable box and of a breakable box, also of boxes with a text color. `test-basic.tex`, `test-hyperref.tex`, `test-breakable-long.tex` and `test-nested.tex` are also run with footnotenosplit, also with tagging and in tate |
-| `test-errors.tex` | pdflatex | the error messages (`float`, `after`, key already defined) |
+| `test-errors.tex` | pdflatex | the error messages (`float`, `after`, a value that is not `true` or `false`, key already defined) |
 
 `test-common.tex` holds the helpers shared by the tests, and `test-tagging.lua` the check of the structure tree.
 

@@ -1,0 +1,137 @@
+%% test-key.tex
+%% ============
+%% Typesetting test for the values of the key "page footnote", with
+%% \tcbset{page footnote} for the whole document.
+%%
+%%   pdflatex test-key.tex   (or xelatex / lualatex)
+%%   platex  test-key.tex && dvipdfmx test-key
+%%   uplatex -jobname=test-key "\def\CLS{ujarticle}\input test-key"
+%%
+%% What is covered:
+%%   * a box that has the key only from \tcbset, unbreakable and broken
+%%     across pages by \tcbbreak: each footnote text is on the page of
+%%     its mark;
+%%   * "page footnote=false" for a box: its footnotes are footnotes of
+%%     the box, in the title, the upper and the lower part;
+%%   * a box with "float" and "page footnote=false" (no error);
+%%   * "page footnote=true", the key given again after "false", and
+%%     the key given again after "after skip" (also for a broken box);
+%%   * \tcbset{page footnote=false} in a group;
+%%   * keys that set a hook as a whole (before title, before upper,
+%%     before lower, after, after skip) after the key: the box keeps
+%%     the key, also a broken box; with "page footnote=false" before
+%%     them, it does not get it.
+%%
+%% What to check:
+%%   * TPF-RESULT OK, TPF-COUNTER OK, and no error or warning.
+\ifdefined\CLS\else\def\CLS{article}\fi
+\ifdefined\ptexversion\def\CLSOPT{dvipdfmx}\else\def\CLSOPT{}\fi
+\expandafter\documentclass\expandafter[\CLSOPT]{\CLS}
+\usepackage{tcbpagefootnote}
+\tcbuselibrary{breakable}
+\ifdefined\TPFhyperref\usepackage{hyperref}\fi
+\input{test-common}
+\tcbset{page footnote}
+\newtcolorbox{floatbox}[1][]{float, page footnote=false, #1}
+\begin{document}
+\section*{The key from tcbset}
+
+\begin{tcolorbox}[title={A box\TPFfootnote{A footnote of the title.}}]
+The key is given by tcbset\TPFfootnote{A footnote of the upper part.}.
+\tcblower
+The lower part\TPFfootnote{A footnote of the lower part.}.
+\end{tcolorbox}
+
+\begin{tcolorbox}[page footnote=false,
+  title={Without the key\TPFfootnote[box]{A footnote of the title.}}]
+A box with false\TPFfootnote[box]{A footnote of the box.}.
+\tcblower
+The lower part\TPFfootnote[box]{A footnote of the box.}.
+\end{tcolorbox}
+
+\begin{floatbox}
+A float box with false\TPFfootnote[box]{A footnote of the float box.}.
+\end{floatbox}
+
+\begin{tcolorbox}[page footnote=true]
+A box with true\TPFfootnote{A footnote with true.}.
+\end{tcolorbox}
+
+\begin{tcolorbox}[page footnote=false, page footnote]
+The key after false\TPFfootnote{A footnote with the key after false.}.
+\end{tcolorbox}
+
+\begin{tcolorbox}[after skip=3pt, page footnote]
+The key again after another key\TPFfootnote{A footnote with the key
+  given twice.}.
+\end{tcolorbox}
+
+\begingroup
+\tcbset{page footnote=false}
+\begin{tcolorbox}
+False by tcbset\TPFfootnote[box]{A footnote of the box.}.
+\end{tcolorbox}
+\begin{tcolorbox}[page footnote]
+The key after false by tcbset\TPFfootnote{A footnote with the key.}.
+\end{tcolorbox}
+\endgroup
+
+\begin{tcolorbox}
+The key is given by tcbset again\TPFfootnote{A footnote after the
+  group.}.
+\end{tcolorbox}
+
+\section*{Keys that set a hook after the key}
+
+\begin{tcolorbox}[before title=\scshape, before upper=\itshape,
+  before lower=\bfseries, after skip=3pt,
+  title={Hooks\TPFfootnote{A footnote of the title.}}]
+The hooks are set after tcbset\TPFfootnote{A footnote of the upper part.}.
+\tcblower
+The lower part\TPFfootnote{A footnote of the lower part.}.
+\end{tcolorbox}
+
+\begin{tcolorbox}[page footnote, after=\par, before upper*=\itshape]
+The hooks are set after the key\TPFfootnote{A footnote with the key
+  before the hooks.}.
+\end{tcolorbox}
+
+\begin{tcolorbox}[page footnote=false, before upper=\itshape,
+  after skip=3pt]
+The hooks are set after false\TPFfootnote[box]{A footnote of the box.}.
+\end{tcolorbox}
+
+\section*{Broken boxes}
+
+\begin{tcolorbox}[breakable,
+  title={A broken box\TPFfootnote{A footnote of the title.}}]
+The first part of a broken box\TPFfootnote{A footnote of the first part.}.
+\tcbbreak
+The second part of the box\TPFfootnote{A footnote of the second part.}.
+\tcblower
+The lower part of the box\TPFfootnote{A footnote of the lower part.}.
+\end{tcolorbox}
+
+\begin{tcolorbox}[breakable, after skip=3pt, page footnote]
+The first part, the key given twice\TPFfootnote{A footnote of the
+  first part.}.
+\tcbbreak
+The second part\TPFfootnote{A footnote of the second part.}.
+\end{tcolorbox}
+
+\begin{tcolorbox}[breakable, before upper=\itshape, after skip=3pt]
+The first part, the hooks set after tcbset\TPFfootnote{A footnote of
+  the first part.}.
+\tcbbreak
+The second part\TPFfootnote{A footnote of the second part.}.
+\end{tcolorbox}
+
+\begin{tcolorbox}[breakable, page footnote=false]
+The first part of a broken box with false.
+\tcbbreak
+The second part\TPFfootnote[box]{A footnote of the box, which is
+  where the box ends.}.
+\end{tcolorbox}
+
+\TPFcounter{footnote}{20}
+\end{document}

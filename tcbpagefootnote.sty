@@ -27,6 +27,9 @@
 %%         the box is typeset, and is put into the ordinary footnote
 %%         insertion right after the box ("after pre" of the hooks
 %%         library), i.e. at the bottom of the page where the box is.
+%%   "page footnote=false" takes the key back, for a box or, with
+%%   \tcbset, for the boxes that follow: the footnotes are those of
+%%   tcolorbox again.
 %%   With hyperref, each footnote text keeps the anchor of its own mark.
 %%   With the new footnote code of LaTeX (latex-lab-footnotes, e.g. with
 %%   \DocumentMetadata{tagging=on}), the footnote text is instead typeset
@@ -55,9 +58,10 @@
 %%   * With an engine other than LuaTeX, a footnote inside a box of the
 %%     content of a broken box (e.g. \footnotetext in a tabular) can be
 %%     put on the page after that of its mark.
-%%   * "page footnote" cannot be used with "float".
-%%   * Keys that set the "after" code (such as after, after skip and
-%%     nobeforeafter) must come before "page footnote" in the option list.
+%%   * "page footnote" cannot be used with "float": where the key is
+%%     set with \tcbset, a box that floats gets "page footnote=false".
+%%   * "force nobeforeafter" must come before "page footnote" in the
+%%     option list.
 %%   * With pLaTeX and upLaTeX in tate, a \footnotetext in vertical mode
 %%     does not work with the new footnote code of LaTeX (independent
 %%     of this package).
@@ -71,7 +75,7 @@
 %%
 \RequirePackage{expl3}
 \ProvidesExplPackage{tcbpagefootnote}
-  {2026/11/25}{1.6}{Page footnotes from inside tcolorbox}
+  {2026/12/03}{1.7}{Page footnotes from inside tcolorbox}
 
 \RequirePackage{tcolorbox}
 \tcbuselibrary{hooks}
@@ -98,10 +102,15 @@
 \msg_new:nnn { tcbpagefootnote } { after-overwritten }
   {
     The~'after'~code~of~this~box~no~longer~flushes~the~page~footnotes.\\
-    Put~'page~footnote'~after~'after',~'after~skip',~etc.~in~the~option~list.
+    Put~'page~footnote'~after~'force~nobeforeafter'~in~the~option~list.
   }
 \msg_new:nnn { tcbpagefootnote } { float }
-  { The~key~'page~footnote'~cannot~be~used~with~'float'. }
+  {
+    The~key~'page~footnote'~cannot~be~used~with~'float'.\\
+    Give~'page~footnote=false'~to~this~box.
+  }
+\msg_new:nnn { tcbpagefootnote } { value }
+  { The~key~'page~footnote'~takes~'true'~or~'false',~not~'#1'. }
 \msg_new:nnn { tcbpagefootnote } { broken }
   {
     This~box~is~broken~across~pages.\\
@@ -330,7 +339,9 @@
 %% -----------------------------------------------------------------
 %% 4. Check the settings under which the footnotes cannot be output
 %%    - a float box does not use \kvtcb@afterbox
-%%    - after, after skip, etc. given later remove the "after pre" code
+%%    - force nobeforeafter, which sets the "after" code when all the
+%%      options are set, removes the "after pre" code if it is given
+%%      later (after, after skip, etc. do not, see 5.)
 %%    The tcbbreakpart counter of the breakable library is reset here:
 %%    a broken box sets it to the number of its parts while it is drawn
 %%    (after its content is typeset), and an unbreakable box does not
@@ -348,24 +359,87 @@
 
 %% -----------------------------------------------------------------
 %% 5. The tcolorbox key
+%%    "page footnote" (or "page footnote=true") puts the code of 1.-4.
+%%    into the hooks of the box, "page footnote=false" takes it out
+%%    again: for a box, or with \tcbset for the boxes that follow.
+%%    The code is one token in each hook, so that it can be found
+%%    there; giving the key again does not put it there twice.
+%%    A key that sets a hook as a whole (before upper, after skip,
+%%    etc.) removes the code when it comes after "page footnote".
+%%    The code is therefore put into the hooks once more when all the
+%%    options of the box are set (\tcb@lateoptions@hook).
+%%    "reset", with which a box inside another box starts, sets the
+%%    key to false.
 %% -----------------------------------------------------------------
+\cs_new_protected:Npn \__tcbpagefootnote_hook_title:
+  { \__tcbpagefootnote_restore: }
+\cs_new_protected:Npn \__tcbpagefootnote_hook_upper:
+  {
+    \__tcbpagefootnote_check:
+    \__tcbpagefootnote_begin:n { upper }
+    \__tcbpagefootnote_restore:
+  }
+\cs_new_protected:Npn \__tcbpagefootnote_hook_lower:
+  {
+    \__tcbpagefootnote_begin:n { lower }
+    \__tcbpagefootnote_restore:
+  }
+
+\cs_new_protected:Npn \__tcbpagefootnote_key_remove:
+  {
+    \tl_remove_all:Nn \kvtcb@before@title { \__tcbpagefootnote_hook_title: }
+    \tl_remove_all:Nn \kvtcb@before@upper { \__tcbpagefootnote_hook_upper: }
+    \tl_remove_all:Nn \kvtcb@before@lower { \__tcbpagefootnote_hook_lower: }
+    \tl_remove_all:Nn \kvtcb@afterbox { \__tcbpagefootnote_flush: }
+  }
+\cs_new_protected:Npn \__tcbpagefootnote_key_put:
+  {
+    \__tcbpagefootnote_key_remove:
+    \tcbset
+      {
+        before~title~pre = \__tcbpagefootnote_hook_title: ,
+        before~upper~pre = \__tcbpagefootnote_hook_upper: ,
+        before~lower~pre = \__tcbpagefootnote_hook_lower: ,
+        after~pre        = \__tcbpagefootnote_flush: ,
+      }
+  }
+\cs_new_protected:Npn \__tcbpagefootnote_key_late:
+  {
+    \bool_if:NT \l__tcbpagefootnote_key_bool
+      { \__tcbpagefootnote_key_put: }
+  }
+\cs_new_protected:Npn \__tcbpagefootnote_key_off:
+  {
+    \__tcbpagefootnote_key_remove:
+    \tl_remove_all:Nn \tcb@lateoptions@hook { \__tcbpagefootnote_key_late: }
+    \bool_set_false:N \l__tcbpagefootnote_key_bool
+  }
+\cs_new_protected:Npn \__tcbpagefootnote_key_on:
+  {
+    \__tcbpagefootnote_key_off:
+    \__tcbpagefootnote_key_put:
+    \tl_put_right:Nn \tcb@lateoptions@hook { \__tcbpagefootnote_key_late: }
+    \bool_set_true:N \l__tcbpagefootnote_key_bool
+  }
+\cs_new_protected:Npn \__tcbpagefootnote_key:n #1
+  {
+    \str_case:nnF {#1}
+      {
+        { true }  { \__tcbpagefootnote_key_on: }
+        { false } { \__tcbpagefootnote_key_off: }
+      }
+      { \msg_error:nnn { tcbpagefootnote } { value } {#1} }
+  }
+
 \pgfkeysifdefined { /tcb/page~footnote/.@cmd }
   { \msg_error:nn { tcbpagefootnote } { key-defined } }
   {
     \tcbset
       {
-        page~footnote/.style =
-          {
-            before~title~pre = \__tcbpagefootnote_restore: ,
-            before~upper~pre = \__tcbpagefootnote_check:
-                               \__tcbpagefootnote_begin:n { upper }
-                               \__tcbpagefootnote_restore: ,
-            before~lower~pre = \__tcbpagefootnote_begin:n { lower }
-                               \__tcbpagefootnote_restore: ,
-            after~pre        = \__tcbpagefootnote_flush: ,
-            code             = \bool_set_true:N \l__tcbpagefootnote_key_bool ,
-          }
+        page~footnote/.code    = \__tcbpagefootnote_key:n {#1} ,
+        page~footnote/.default = true ,
       }
+    \tcbsetforeverylayer { page~footnote = false }
   }
 
 %% -----------------------------------------------------------------
@@ -427,12 +501,13 @@
       }
   }
 
-%% When a box starts: the key is not given yet; for a box that is not
-%% inside another one, \@footnotetext is that of the page.
+%% When a box starts: for a box that is not inside another one,
+%% \@footnotetext is that of the page.  (Whether the box has the key
+%% is known from its options alone, see 5.: \tcbset before the box,
+%% the "reset" of a box inside another box, the options of the box.)
 \cs_new_eq:NN \__tcbpagefootnote_start: \prg_do_nothing:
 \cs_new_protected:Npn \__tcbpagefootnote_layer:
   {
-    \bool_set_false:N \l__tcbpagefootnote_key_bool
     \cs_if_exist:NF \fnote_footnotetext:n
       { \__tcbpagefootnote_save_width: }
     \int_compare:nNnT { \c@tcblayer } = { 0 }

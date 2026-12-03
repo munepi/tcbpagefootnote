@@ -9,7 +9,7 @@
 \usepackage{xcolor}
 \usepackage{tcbpagefootnote}
 \usepackage[colorlinks, allcolors=blue!50!black]{hyperref}
-\newcommand*\tpfversion{v1.6 (2026/11/25)}
+\newcommand*\tpfversion{v1.7 (2026/12/03)}
 \newcommand*\cs[1]{\texttt{\char`\\#1}}
 \newcommand*\pkg[1]{\textsf{#1}}
 \newcommand*\key[1]{\texttt{#1}}
@@ -69,6 +69,17 @@ loads its \texttt{hooks} library.  With Lua\LaTeX, it also loads
 
 \newtcolorbox{note}[1][]{colback=blue!5, page footnote, #1}
 \tcbset{page footnote}  % for every box
+\end{verbatim}
+
+\noindent
+\key{page footnote} is the same as \key{page footnote=true}.
+\key{page footnote=false} takes the key back: the footnotes of the box
+are footnotes of the box, as without the package.  It is given to a
+box, as to a box with \key{float} in a document with
+\verb|\tcbset{page footnote}|, or with \cs{tcbset} for the boxes that
+follow.
+\begin{verbatim}
+\newtcolorbox{floatnote}[1][]{float, page footnote=false, #1}
 \end{verbatim}
 
 \noindent
@@ -160,13 +171,20 @@ TikZ/PGF, and so \pkg{tcolorbox}, draws the boxes sideways in tate.
 \begin{description}
 \item[\texttt{The key 'page footnote' cannot be used with 'float'.}]
   A floating box (\key{float}) is not followed by the code that puts the
-  footnotes.
+  footnotes.  Where \cs{tcbset} sets the key, give
+  \key{page footnote=false} to the box that floats.
+\item[\texttt{The key 'page footnote' takes 'true' or 'false'.}]
+  The key has another value.
 \item[\texttt{The 'after' code of this box no longer flushes the page
   footnotes.}] The footnotes are put by the \key{after pre} code of the
-  \texttt{hooks} library.  Keys that set the whole \texttt{after} code
-  (such as \key{after}, \key{after skip} and \key{nobeforeafter}) remove it
-  when they come after \key{page footnote}: give them before it, e.g.\
-  \verb|[after skip=1pt, page footnote]|.
+  \texttt{hooks} library.  \key{force nobeforeafter}, which sets the
+  \texttt{after} code when all the options of the box are set, removes
+  it when it comes after \key{page footnote}: give it before the key.
+  The other keys that set a hook of the box as a whole
+  (\key{before title}, \key{before upper}, \key{before lower},
+  \key{after}, \key{after skip}, \key{nobeforeafter}) can come before
+  or after \key{page footnote}: the hooks get the code of the key
+  again when all the options of the box are set.
 \item[\texttt{The tcolorbox key 'page footnote' is already defined.}]
   Another package defines a key of the same name; \pkg{tcbpagefootnote}
   does not redefine it.
@@ -195,7 +213,9 @@ TikZ/PGF, and so \pkg{tcolorbox}, draws the boxes sideways in tate.
   footnote before the box is up to \cs{skip}\cs{footins} (the
   space above the footnotes) shorter than without \key{page footnote},
   when the part has no footnote but the rest of the box has one.
-\item \key{page footnote} cannot be used with \key{float}.
+\item \key{page footnote} cannot be used with \key{float}; a box that
+  floats is given \key{page footnote=false} where \cs{tcbset} sets the
+  key.
 \item With p\LaTeX{} and up\LaTeX{} in tate, a \cs{footnotetext} in
   vertical mode (e.g.\ right after a box) does not work with the new
   footnote code of \LaTeX{} (\cs{DocumentMetadata}), with or without
@@ -227,6 +247,8 @@ expected page (\texttt{TPF-RESULT OK}).
                                 \pkg{hyperref}: no duplicate anchors\\
   \texttt{test-breakable.tex} & a box broken by \cs{tcbbreak}, an
                                 unbroken breakable box\\
+  \texttt{test-key.tex}       & the values of the key, with
+                                \verb|\tcbset{page footnote}|\\
   \texttt{test-breakable-long.tex} & boxes that \TeX{} breaks across
                                 several pages\\
   \texttt{test-twocolumn.tex} & boxes broken across the two columns of
@@ -262,6 +284,21 @@ below the rule is as far from the rule on every page
 \section{History}
 
 \begin{description}
+\item[v1.7 (2026/12/03)] \key{page footnote} takes a value:
+  \key{page footnote=false} takes the key back, for a box or, with
+  \cs{tcbset}, for the boxes that follow.  A box with \key{float} can
+  so be used in a document with \verb|\tcbset{page footnote}|
+  (\href{https://github.com/munepi/tcbpagefootnote/issues/1}{issue~1}).
+  Before, the value was not read, and \key{page footnote=false} gave
+  the key.  A \key{breakable} box that has the key only from
+  \cs{tcbset} puts each footnote text on the page of its mark when it
+  is broken; before, all its footnote texts were put where the box
+  ends.  A box gets the code of the key once, also with the key
+  given twice.  A key that sets a hook of the box as a whole
+  can come after \key{page footnote}: before, \key{after} and
+  \key{after skip} were an error there, and after \key{before title},
+  \key{before upper} or \key{before lower} the footnotes of that part
+  were footnotes of the box.
 \item[v1.6 (2026/11/25)] A footnote text that is typeset in a box and
   put into the footnote insertion later (with an engine other than
   Lua\TeX{} in a broken box, and with the new footnote code of \LaTeX)

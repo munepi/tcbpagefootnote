@@ -72,6 +72,10 @@ tcbpagefootnote.pdf: tcbpagefootnote.tex tcbpagefootnote.sty
 ##    color page stack".  test-nosplit.tex has footnotes that TeX
 ##    moves to the next page; the other tests are run as they are
 ##    (*-nosplit-*; "first": footnotenosplit is loaded first)
+##  * test-*key-*: the values of "page footnote", with \tcbset{page
+##    footnote} for the whole document.  With tagging, the footnote of
+##    the broken box with "page footnote=false" is the one unpaired
+##    mark (as with tcolorbox alone)
 ##  * test-errors-*: the expected error message
 ## A test is "<engine>:<jobname>:<input>".  The output of the engine and
 ## of (x)dvipdfmx is kept in <jobname>.term.
@@ -96,6 +100,13 @@ TESTS := \
   lualatex:test-breakable-lualatex:'\input test-breakable' \
   platex:test-breakable-platex:'\def\CLS{jarticle}\input test-breakable' \
   uplatex:test-breakable-uplatex:'\def\CLS{ujarticle}\input test-breakable' \
+  pdflatex:test-key-pdflatex:'\input test-key' \
+  xelatex:test-key-xelatex:'\input test-key' \
+  lualatex:test-key-lualatex:'\input test-key' \
+  platex:test-key-platex:'\def\CLS{jarticle}\input test-key' \
+  uplatex:test-key-uplatex:'\def\CLS{ujarticle}\input test-key' \
+  pdflatex:test-hyperref-key-pdflatex:'\def\TPFhyperref{1}\input test-key' \
+  lualatex:test-hyperref-key-lualatex:'\def\TPFhyperref{1}\input test-key' \
   pdflatex:test-breakable-long-pdflatex:'\input test-breakable-long' \
   xelatex:test-breakable-long-xelatex:'\input test-breakable-long' \
   lualatex:test-breakable-long-lualatex:'\input test-breakable-long' \
@@ -134,6 +145,8 @@ TESTS := \
   lualatex:test-tagging-hyperref-lualatex:'\def\TPFhyperref{1}\input test-tagging' \
   pdflatex:test-tagging-breakable-pdflatex:'\def\TPFfile{test-breakable}\input test-tagging' \
   lualatex:test-tagging-breakable-lualatex:'\def\TPFfile{test-breakable}\input test-tagging' \
+  pdflatex:test-tagging-key-pdflatex:'\def\TPFfile{test-key}\input test-tagging' \
+  lualatex:test-tagging-key-lualatex:'\def\TPFfile{test-key}\input test-tagging' \
   pdflatex:test-tagging-breakable-long-pdflatex:'\def\TPFfile{test-breakable-long}\input test-tagging' \
   xelatex:test-tagging-breakable-long-xelatex:'\def\TPFfile{test-breakable-long}\input test-tagging' \
   lualatex:test-tagging-breakable-long-lualatex:'\def\TPFfile{test-breakable-long}\input test-tagging' \
@@ -148,6 +161,8 @@ TESTS := \
   platex:test-tate-breakable-platex:'\def\TPFfile{test-breakable}\input test-tate' \
   uplatex:test-tate-breakable-uplatex:'\def\CLS{utarticle}\def\TPFfile{test-breakable}\input test-tate' \
   lualatex:test-tate-breakable-lualatex:'\def\TPFfile{test-breakable}\input test-tate' \
+  platex:test-tate-key-platex:'\def\TPFfile{test-key}\input test-tate' \
+  lualatex:test-tate-key-lualatex:'\def\TPFfile{test-key}\input test-tate' \
   platex:test-tate-breakable-long-platex:'\def\TPFfile{test-breakable-long}\input test-tate' \
   uplatex:test-tate-breakable-long-uplatex:'\def\CLS{utarticle}\def\TPFfile{test-breakable-long}\input test-tate' \
   lualatex:test-tate-breakable-long-lualatex:'\def\TPFfile{test-breakable-long}\input test-tate'
@@ -207,6 +222,7 @@ HASTNB := $(wildcard $(TNB)/tcbnestbreak.sty)
 ERRORS := \
   float:"cannot be used with" \
   after:"no longer" \
+  value:"takes" \
   defined:"is already"
 
 .PHONY: test
@@ -266,7 +282,7 @@ test:
 	  esac; \
 	  case $$job in test-tagging-*platex|test-tagging-japanese-*) ;; test-tagging-*) \
 	    tags=`texlua test-tagging.lua $$job.pdf`; echo "$$tags" >>$$job.term; \
-	    case $$job in test-tagging-breakable-*|test-tagging-nosplit-*) want=0;; test-tagging-nested-*) want=1;; *) want=2;; esac; \
+	    case $$job in test-tagging-breakable-*|test-tagging-nosplit-*) want=0;; test-tagging-nested-*|test-tagging-key-*) want=1;; *) want=2;; esac; \
 	    echo "$$tags" | grep -q "^TPF-TAGS: [1-9][0-9]* paired, $$want unpaired" || \
 	      { echo "$$tags"; echo "NG: want $$want unpaired footnote mark(s) in $$job.pdf"; exit 1; };; \
 	  esac; \
