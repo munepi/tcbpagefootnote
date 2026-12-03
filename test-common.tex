@@ -31,6 +31,12 @@
 %%   position of \footnoterule and of each text of a page footnote is
 %%   written to the .aux file as well, and two more things are checked
 %%   (TPF-RULE and TPF-TOP, see below).
+%% \TPFglobal (optional, defined before this file is input)
+%%   \tcbset{page footnote} is given for the whole document, and "page
+%%   footnote" in the options of a box on the page does nothing: such
+%%   a box has the key only from \tcbset.  ("page footnote=false", and
+%%   the key for a box inside another box, are as they are.)  For the
+%%   test files where no box on the page has footnotes of the box.
 %%
 %% For each mark and each text, the page, the mark (\@thefnmark), the
 %% hyperref anchor (if any) and, for a text, whether it is set in the
@@ -79,6 +85,21 @@
           }
       }
       { \dim_gset:Nn \g__tpf_colwd_dim { \columnwidth } }
+  }
+
+\cs_if_exist:NT \TPFglobal
+  {
+    \tcbset { page~footnote }
+    \tcbset
+      {
+        page~footnote/.code =
+          {
+            \bool_lazy_and:nnF
+              { \int_compare_p:nNn { \c@tcblayer } = { 1 } }
+              { \str_if_eq_p:nn {#1} { true } }
+              { \__tcbpagefootnote_key:n {#1} }
+          }
+      }
   }
 
 \cs_new_protected:Npn \__tpf_ng:n #1

@@ -9,7 +9,7 @@
 \usepackage{xcolor}
 \usepackage{tcbpagefootnote}
 \usepackage[colorlinks, allcolors=blue!50!black]{hyperref}
-\newcommand*\tpfversion{v1.7 (2026/12/03)}
+\newcommand*\tpfversion{v1.8 (2026/12/04)}
 \newcommand*\cs[1]{\texttt{\char`\\#1}}
 \newcommand*\pkg[1]{\textsf{#1}}
 \newcommand*\key[1]{\texttt{#1}}
@@ -75,12 +75,21 @@ loads its \texttt{hooks} library.  With Lua\LaTeX, it also loads
 \key{page footnote} is the same as \key{page footnote=true}.
 \key{page footnote=false} takes the key back: the footnotes of the box
 are footnotes of the box, as without the package.  It is given to a
-box, as to a box with \key{float} in a document with
-\verb|\tcbset{page footnote}|, or with \cs{tcbset} for the boxes that
-follow.
+box, or with \cs{tcbset} for the boxes that follow.
 \begin{verbatim}
-\newtcolorbox{floatnote}[1][]{float, page footnote=false, #1}
+\tcbset{page footnote}
+\begin{tcolorbox}[page footnote=false]
+  Text\footnote{A footnote of the box.}.
+\end{tcolorbox}
 \end{verbatim}
+
+\noindent
+From some boxes a footnote text cannot get to the page: a box with
+\key{float}, and a box in a float (\texttt{figure}, \texttt{table}),
+in a \texttt{minipage}, in a \cs{parbox}, or in a \texttt{tcolorbox}
+without the key.  Such a box has its footnotes as with
+\key{page footnote=false}, so \verb|\tcbset{page footnote}| can be
+given for a whole document.
 
 \noindent
 The key acts on the footnotes in the title, the upper part and the lower
@@ -169,10 +178,6 @@ TikZ/PGF, and so \pkg{tcolorbox}, draws the boxes sideways in tate.
 \section{Errors and warnings}
 
 \begin{description}
-\item[\texttt{The key 'page footnote' cannot be used with 'float'.}]
-  A floating box (\key{float}) is not followed by the code that puts the
-  footnotes.  Where \cs{tcbset} sets the key, give
-  \key{page footnote=false} to the box that floats.
 \item[\texttt{The key 'page footnote' takes 'true' or 'false'.}]
   The key has another value.
 \item[\texttt{The 'after' code of this box no longer flushes the page
@@ -189,16 +194,25 @@ TikZ/PGF, and so \pkg{tcolorbox}, draws the boxes sideways in tate.
   Another package defines a key of the same name; \pkg{tcbpagefootnote}
   does not redefine it.
 \item[\texttt{This box is broken across pages.} (warning)] Only in
-  \texttt{multicols} or inside another box; see below.
+  \texttt{multicols}; see below.
 \end{description}
 
 \section{Limitations}
 \label{sec:limitations}
 
 \begin{itemize}
+\item \key{page footnote} does nothing for a box from which a footnote
+  text cannot get to the page: a box with \key{float}, and a box that
+  is typeset inside another box (in a float, in a \texttt{minipage},
+  in a \cs{parbox}, in a cell of a \texttt{tabular}) or in a
+  \texttt{tcolorbox} without the key.  Its footnotes are footnotes of
+  the box.  A box in a cell of a \texttt{longtable} or a
+  \texttt{tabularx} keeps the key, since these environments take the
+  footnote texts to the page themselves.  A \cs{tcbox} has no
+  footnotes of the box, so in such a place its footnote texts are
+  lost, as with \pkg{tcolorbox} alone.
 \item In a \texttt{multicols} environment, where the footnotes are
-  below all the columns, and inside another box such as a
-  \texttt{minipage}, a \key{breakable} box that is broken puts the
+  below all the columns, a \key{breakable} box that is broken puts the
   footnote texts of all its parts where the box ends.  The package
   issues a warning for such a box when it has footnotes.
 \item With an engine other than Lua\TeX, a footnote inside a box of the
@@ -213,9 +227,6 @@ TikZ/PGF, and so \pkg{tcolorbox}, draws the boxes sideways in tate.
   footnote before the box is up to \cs{skip}\cs{footins} (the
   space above the footnotes) shorter than without \key{page footnote},
   when the part has no footnote but the rest of the box has one.
-\item \key{page footnote} cannot be used with \key{float}; a box that
-  floats is given \key{page footnote=false} where \cs{tcbset} sets the
-  key.
 \item With p\LaTeX{} and up\LaTeX{} in tate, a \cs{footnotetext} in
   vertical mode (e.g.\ right after a box) does not work with the new
   footnote code of \LaTeX{} (\cs{DocumentMetadata}), with or without
@@ -227,7 +238,8 @@ TikZ/PGF, and so \pkg{tcolorbox}, draws the boxes sideways in tate.
 \verb|make test| compiles the test files with pdf\LaTeX, Xe\LaTeX,
 Lua\LaTeX, p\LaTeX{} and up\LaTeX{} (+ dvipdfmx) and checks the log.
 The tests pass with \TeX{} Live 2025 (frozen: \LaTeX{} 2025-11-01,
-\pkg{tcolorbox} 6.9.0) and with \TeX{} Live 2026.
+\pkg{tcolorbox} 6.9.0) and with \TeX{} Live 2026; the tests with
+tagging are run with \TeX{} Live 2026 only.
 For every footnote, \texttt{test-common.tex} records in the
 \texttt{.aux} file at shipout the page and the mark of both the footnote
 mark and the footnote text, and whether the text is set in the full
@@ -248,7 +260,12 @@ expected page (\texttt{TPF-RESULT OK}).
   \texttt{test-breakable.tex} & a box broken by \cs{tcbbreak}, an
                                 unbroken breakable box\\
   \texttt{test-key.tex}       & the values of the key, with
-                                \verb|\tcbset{page footnote}|\\
+                                \verb|\tcbset{page footnote}|; boxes\\
+                              & from which a footnote text cannot get
+                                to the page\\
+  \texttt{test-key-libs.tex}  & boxes of the libraries (raster,
+                                theorems, skins, listings)\\
+                              & with \verb|\tcbset{page footnote}|\\
   \texttt{test-breakable-long.tex} & boxes that \TeX{} breaks across
                                 several pages\\
   \texttt{test-twocolumn.tex} & boxes broken across the two columns of
@@ -280,10 +297,21 @@ below the rule is as far from the rule on every page
 (\texttt{TPF-RULE OK}); \texttt{test-basic.tex},
 \texttt{test-hyperref.tex}, \texttt{test-breakable-long.tex} and
 \texttt{test-nested.tex} are run in this way as well.
+The breakable tests are also run with the key only from
+\verb|\tcbset{page footnote}| (the tests named \texttt{*-global}).
 
 \section{History}
 
 \begin{description}
+\item[v1.8 (2026/12/04)] A box from which a footnote text cannot get
+  to the page has footnotes of the box, as with
+  \key{page footnote=false}: a box with \key{float} (before, an
+  error), and a box in a float, in a \texttt{minipage}, in a
+  \cs{parbox} or in a \texttt{tcolorbox} without the key (before, the
+  footnote texts were lost).  So \verb|\tcbset{page footnote}| can be
+  given for a whole document.  The boxes of a \texttt{tcbraster} can
+  have the key from \cs{tcbset}; before, this was the error on the
+  \texttt{after} code.
 \item[v1.7 (2026/12/03)] \key{page footnote} takes a value:
   \key{page footnote=false} takes the key back, for a box or, with
   \cs{tcbset}, for the boxes that follow

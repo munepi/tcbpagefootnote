@@ -6,6 +6,7 @@
 *.xdv
 *.synctex.gz
 *.term
+*.listing
 test-*.pdf
 tcbpagefootnote.zip
 *~

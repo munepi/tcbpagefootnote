@@ -30,6 +30,10 @@
 %%   "page footnote=false" takes the key back, for a box or, with
 %%   \tcbset, for the boxes that follow: the footnotes are those of
 %%   tcolorbox again.
+%%   A box from which a footnote text cannot get to the page has its
+%%   footnotes as with "page footnote=false": a box with "float", and
+%%   a box in a float, in a minipage, in a \parbox or in a tcolorbox
+%%   without the key.
 %%   With hyperref, each footnote text keeps the anchor of its own mark.
 %%   With the new footnote code of LaTeX (latex-lab-footnotes, e.g. with
 %%   \DocumentMetadata{tagging=on}), the footnote text is instead typeset
@@ -52,14 +56,11 @@
 %%   footnotenosplit package).
 %%
 %% Limitations
-%%   * In multicols, and inside another box such as a minipage, a
-%%     breakable box that is broken puts all its footnote texts where
-%%     the box ends; a warning is issued.
+%%   * In multicols, a breakable box that is broken puts all its
+%%     footnote texts where the box ends; a warning is issued.
 %%   * With an engine other than LuaTeX, a footnote inside a box of the
 %%     content of a broken box (e.g. \footnotetext in a tabular) can be
 %%     put on the page after that of its mark.
-%%   * "page footnote" cannot be used with "float": where the key is
-%%     set with \tcbset, a box that floats gets "page footnote=false".
 %%   * "force nobeforeafter" must come before "page footnote" in the
 %%     option list.
 %%   * With pLaTeX and upLaTeX in tate, a \footnotetext in vertical mode
@@ -71,11 +72,12 @@
 %% upLaTeX, the document has to load the pxpgftate package: without
 %% it, tcolorbox draws its boxes sideways.
 %% Tested with TeX Live 2025 (frozen: LaTeX 2025-11-01, tcolorbox
-%% 6.9.0) and TeX Live 2026 (LaTeX 2026-11-01, tcolorbox 6.10.0).
+%% 6.9.0) and TeX Live 2026 (LaTeX 2026-11-01, tcolorbox 6.10.0);
+%% tagged PDF with TeX Live 2026 only.
 %%
 \RequirePackage{expl3}
 \ProvidesExplPackage{tcbpagefootnote}
-  {2026/12/03}{1.7}{Page footnotes from inside tcolorbox}
+  {2026/12/04}{1.8}{Page footnotes from inside tcolorbox}
 
 \RequirePackage{tcolorbox}
 \tcbuselibrary{hooks}
@@ -103,11 +105,6 @@
   {
     The~'after'~code~of~this~box~no~longer~flushes~the~page~footnotes.\\
     Put~'page~footnote'~after~'force~nobeforeafter'~in~the~option~list.
-  }
-\msg_new:nnn { tcbpagefootnote } { float }
-  {
-    The~key~'page~footnote'~cannot~be~used~with~'float'.\\
-    Give~'page~footnote=false'~to~this~box.
   }
 \msg_new:nnn { tcbpagefootnote } { value }
   { The~key~'page~footnote'~takes~'true'~or~'false',~not~'#1'. }
@@ -337,11 +334,10 @@
   }
 
 %% -----------------------------------------------------------------
-%% 4. Check the settings under which the footnotes cannot be output
-%%    - a float box does not use \kvtcb@afterbox
-%%    - force nobeforeafter, which sets the "after" code when all the
-%%      options are set, removes the "after pre" code if it is given
-%%      later (after, after skip, etc. do not, see 5.)
+%% 4. Check the setting under which the footnotes cannot be output:
+%%    force nobeforeafter, which sets the "after" code when all the
+%%    options are set, removes the "after pre" code if it is given
+%%    later (after, after skip, etc. do not, see 5.)
 %%    The tcbbreakpart counter of the breakable library is reset here:
 %%    a broken box sets it to the number of its parts while it is drawn
 %%    (after its content is typeset), and an unbreakable box does not
@@ -349,8 +345,6 @@
 %% -----------------------------------------------------------------
 \cs_new_protected:Npn \__tcbpagefootnote_check:
   {
-    \tl_if_empty:NF \kvtcb@float
-      { \msg_error:nn { tcbpagefootnote } { float } }
     \tl_if_in:NnF \kvtcb@afterbox { \__tcbpagefootnote_flush: }
       { \msg_error:nn { tcbpagefootnote } { after-overwritten } }
     \cs_if_exist:NT \c@tcbbreakpart
@@ -368,9 +362,66 @@
 %%    etc.) removes the code when it comes after "page footnote".
 %%    The code is therefore put into the hooks once more when all the
 %%    options of the box are set (\tcb@lateoptions@hook).
+%%    A late option that is set while the box starts comes before the
+%%    options of the box (the raster library sets "before" and "after"
+%%    in this way): the code that puts the code of the key into the
+%%    hooks once more is moved behind it (\tcb@layer@inc).
 %%    "reset", with which a box inside another box starts, sets the
 %%    key to false.
+%%    A footnote text of some boxes cannot get to the page: the
+%%    insertion would be made inside a box, or the text would be
+%%    given to the \@mpfootnotetext of the box around, whose footnotes
+%%    tcolorbox sets back when the box ends.  Such a box does not get
+%%    the code of the key (as with "page footnote=false"):
+%%    - a box with "float";
+%%    - a box in a minipage or in a tcolorbox without the key, where
+%%      \@footnotetext is \@mpfootnotetext or, with the new footnote
+%%      code of LaTeX, the fntext/process socket has the plug "mp";
+%%    - a box that does not start on the page (in a float, a \parbox,
+%%      an \hbox), if \@footnotetext is that of the document.  Where
+%%      an environment around the box has its own \@footnotetext, the
+%%      box keeps the key.  Math is not taken as inner mode here.
 %% -----------------------------------------------------------------
+\cs_new_eq:NN \__tcbpagefootnote_document_footnotetext:n \@footnotetext
+\AddToHook { begindocument / end }
+  {
+    \cs_set_eq:NN \__tcbpagefootnote_document_footnotetext:n
+      \@footnotetext
+  }
+\prg_new_conditional:Npnn \__tcbpagefootnote_if_mp: { p }
+  {
+    \cs_if_eq:NNTF \@footnotetext \@mpfootnotetext
+      { \prg_return_true: }
+      {
+        \cs_if_exist:NTF \fnote_footnotetext:n
+          {
+            \socket_if_plug_assigned:nnTF { fntext/process } { mp }
+              { \prg_return_true: } { \prg_return_false: }
+          }
+          { \prg_return_false: }
+      }
+  }
+\prg_new_conditional:Npnn \__tcbpagefootnote_if_reach: { TF }
+  {
+    \bool_lazy_any:nTF
+      {
+        { ! \tl_if_empty_p:N \kvtcb@float }
+        { \__tcbpagefootnote_if_mp_p: }
+        {
+          \bool_lazy_all_p:n
+            {
+              { \int_compare_p:nNn { \c@tcblayer } = { 1 } }
+              { \mode_if_inner_p: }
+              { ! \mode_if_math_p: }
+              {
+                \cs_if_eq_p:NN \@footnotetext
+                  \__tcbpagefootnote_document_footnotetext:n
+              }
+            }
+        }
+      }
+      { \prg_return_false: } { \prg_return_true: }
+  }
 \cs_new_protected:Npn \__tcbpagefootnote_hook_title:
   { \__tcbpagefootnote_restore: }
 \cs_new_protected:Npn \__tcbpagefootnote_hook_upper:
@@ -406,7 +457,14 @@
 \cs_new_protected:Npn \__tcbpagefootnote_key_late:
   {
     \bool_if:NT \l__tcbpagefootnote_key_bool
-      { \__tcbpagefootnote_key_put: }
+      {
+        \__tcbpagefootnote_if_reach:TF
+          { \__tcbpagefootnote_key_put: }
+          {
+            \__tcbpagefootnote_key_remove:
+            \bool_set_false:N \l__tcbpagefootnote_key_bool
+          }
+      }
   }
 \cs_new_protected:Npn \__tcbpagefootnote_key_off:
   {
@@ -453,7 +511,8 @@
 %%    This is not done in multicols (as tcolorbox finds it), where
 %%    the footnotes are below all the columns and do not take their
 %%    height from one column, and not for a box that starts inside
-%%    another box, e.g. a minipage: the old code is used there.
+%%    another box and keeps the key (5.), e.g. in a cell of a
+%%    longtable: the old code is used there.
 %% -----------------------------------------------------------------
 %% \@footnotetext outside the box
 \cs_new_eq:NN \__tcbpagefootnote_page_footnotetext:n \use_none:n
@@ -523,6 +582,19 @@
       }
   }
 \AddToHook { cmd/tcb@layer@inc/before } { \__tcbpagefootnote_layer: }
+%% The late option of the key (5.) comes last of those that are set
+%% while the box starts.
+\cs_new_protected:Npn \__tcbpagefootnote_layer_late:
+  {
+    \bool_if:NT \l__tcbpagefootnote_key_bool
+      {
+        \tl_remove_all:Nn \tcb@lateoptions@hook
+          { \__tcbpagefootnote_key_late: }
+        \tl_put_right:Nn \tcb@lateoptions@hook
+          { \__tcbpagefootnote_key_late: }
+      }
+  }
+\AddToHook { cmd/tcb@layer@inc/after } { \__tcbpagefootnote_layer_late: }
 
 %% Inside the box (1.): \__tcbpagefootnote_insert_restore: of the
 %% engine instead of collecting.

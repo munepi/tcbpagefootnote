@@ -54,7 +54,8 @@ tcbpagefootnote.pdf: tcbpagefootnote.tex tcbpagefootnote.sty
 ##  * test-*hyperref-*: no warning on a duplicate or missing destination
 ##    in the log or in the output of the engine and (x)dvipdfmx (the
 ##    info "mathml file ... does not exist" of tagging is ignored)
-##  * test-tagging-*: run twice with \DocumentMetadata{tagging=on}; with
+##  * test-tagging-*: only with TeX Live 2026 or later (skipped with an
+##    older one); run twice with \DocumentMetadata{tagging=on}; with
 ##    pdflatex, xelatex and lualatex, test-tagging.lua finds every
 ##    footnote (FENote) right after its mark (Lbl) in the structure
 ##    tree, except the two \footnotemark of test-basic.tex (not for
@@ -73,9 +74,15 @@ tcbpagefootnote.pdf: tcbpagefootnote.tex tcbpagefootnote.sty
 ##    moves to the next page; the other tests are run as they are
 ##    (*-nosplit-*; "first": footnotenosplit is loaded first)
 ##  * test-*key-*: the values of "page footnote", with \tcbset{page
-##    footnote} for the whole document.  With tagging, the footnote of
-##    the broken box with "page footnote=false" is the one unpaired
+##    footnote} for the whole document, and the boxes from which a
+##    footnote text cannot get to the page.  With tagging, the footnote
+##    of the broken box with "page footnote=false" is the one unpaired
 ##    mark (as with tcolorbox alone)
+##  * test-*key-libs-*: boxes of the libraries of tcolorbox (raster,
+##    theorems, skins, listings) with \tcbset{page footnote}
+##  * test-*-global-*: the other tests with \TPFglobal of
+##    test-common.tex: the boxes on the page have the key only from
+##    \tcbset{page footnote}; the same checks
 ##  * test-errors-*: the expected error message
 ## A test is "<engine>:<jobname>:<input>".  The output of the engine and
 ## of (x)dvipdfmx is kept in <jobname>.term.
@@ -83,6 +90,7 @@ tcbpagefootnote.pdf: tcbpagefootnote.tex tcbpagefootnote.sty
 ## that need them: a directory with files of the same job names (as
 ## the tests of tcbnestbreak have) must not be searched by the other
 ## tests.
+GL := \def\TPFglobal{1}
 TESTS := \
   pdflatex:test-basic-pdflatex:'\input test-basic' \
   xelatex:test-basic-xelatex:'\input test-basic' \
@@ -107,6 +115,22 @@ TESTS := \
   uplatex:test-key-uplatex:'\def\CLS{ujarticle}\input test-key' \
   pdflatex:test-hyperref-key-pdflatex:'\def\TPFhyperref{1}\input test-key' \
   lualatex:test-hyperref-key-lualatex:'\def\TPFhyperref{1}\input test-key' \
+  pdflatex:test-key-libs-pdflatex:'\input test-key-libs' \
+  xelatex:test-key-libs-xelatex:'\input test-key-libs' \
+  lualatex:test-key-libs-lualatex:'\input test-key-libs' \
+  platex:test-key-libs-platex:'\def\CLS{jarticle}\input test-key-libs' \
+  uplatex:test-key-libs-uplatex:'\def\CLS{ujarticle}\input test-key-libs' \
+  pdflatex:test-breakable-global-pdflatex:'$(GL)\input test-breakable' \
+  lualatex:test-breakable-global-lualatex:'$(GL)\input test-breakable' \
+  platex:test-breakable-global-platex:'\def\CLS{jarticle}$(GL)\input test-breakable' \
+  pdflatex:test-breakable-long-global-pdflatex:'$(GL)\input test-breakable-long' \
+  lualatex:test-breakable-long-global-lualatex:'$(GL)\input test-breakable-long' \
+  platex:test-breakable-long-global-platex:'\def\CLS{jarticle}$(GL)\input test-breakable-long' \
+  pdflatex:test-twocolumn-global-pdflatex:'$(GL)\input test-twocolumn' \
+  lualatex:test-twocolumn-global-lualatex:'$(GL)\input test-twocolumn' \
+  platex:test-twocolumn-global-platex:'$(GL)\input test-twocolumn' \
+  pdflatex:test-ftnright-twocolumn-global-pdflatex:'$(GL)\def\TPFftnright{1}\input test-twocolumn' \
+  lualatex:test-ftnright-twocolumn-global-lualatex:'$(GL)\def\TPFftnright{1}\input test-twocolumn' \
   pdflatex:test-breakable-long-pdflatex:'\input test-breakable-long' \
   xelatex:test-breakable-long-xelatex:'\input test-breakable-long' \
   lualatex:test-breakable-long-lualatex:'\input test-breakable-long' \
@@ -147,6 +171,10 @@ TESTS := \
   lualatex:test-tagging-breakable-lualatex:'\def\TPFfile{test-breakable}\input test-tagging' \
   pdflatex:test-tagging-key-pdflatex:'\def\TPFfile{test-key}\input test-tagging' \
   lualatex:test-tagging-key-lualatex:'\def\TPFfile{test-key}\input test-tagging' \
+  pdflatex:test-tagging-key-libs-pdflatex:'\def\TPFfile{test-key-libs}\input test-tagging' \
+  lualatex:test-tagging-key-libs-lualatex:'\def\TPFfile{test-key-libs}\input test-tagging' \
+  pdflatex:test-tagging-breakable-long-global-pdflatex:'$(GL)\def\TPFfile{test-breakable-long}\input test-tagging' \
+  lualatex:test-tagging-breakable-long-global-lualatex:'$(GL)\def\TPFfile{test-breakable-long}\input test-tagging' \
   pdflatex:test-tagging-breakable-long-pdflatex:'\def\TPFfile{test-breakable-long}\input test-tagging' \
   xelatex:test-tagging-breakable-long-xelatex:'\def\TPFfile{test-breakable-long}\input test-tagging' \
   lualatex:test-tagging-breakable-long-lualatex:'\def\TPFfile{test-breakable-long}\input test-tagging' \
@@ -163,6 +191,8 @@ TESTS := \
   lualatex:test-tate-breakable-lualatex:'\def\TPFfile{test-breakable}\input test-tate' \
   platex:test-tate-key-platex:'\def\TPFfile{test-key}\input test-tate' \
   lualatex:test-tate-key-lualatex:'\def\TPFfile{test-key}\input test-tate' \
+  platex:test-tate-key-libs-platex:'\def\TPFfile{test-key-libs}\input test-tate' \
+  lualatex:test-tate-key-libs-lualatex:'\def\TPFfile{test-key-libs}\input test-tate' \
   platex:test-tate-breakable-long-platex:'\def\TPFfile{test-breakable-long}\input test-tate' \
   uplatex:test-tate-breakable-long-uplatex:'\def\CLS{utarticle}\def\TPFfile{test-breakable-long}\input test-tate' \
   lualatex:test-tate-breakable-long-lualatex:'\def\TPFfile{test-breakable-long}\input test-tate'
@@ -176,6 +206,9 @@ NOSPLIT := \
   platex:test-nosplit-platex:'\def\CLS{jarticle}\input test-nosplit' \
   platex:test-nosplit-jsarticle-platex:'\def\CLS{jsarticle}\input test-nosplit' \
   uplatex:test-nosplit-uplatex:'\def\CLS{ujarticle}\input test-nosplit' \
+  pdflatex:test-nosplit-global-pdflatex:'$(GL)\input test-nosplit' \
+  lualatex:test-nosplit-global-lualatex:'$(GL)\input test-nosplit' \
+  platex:test-nosplit-global-platex:'\def\CLS{jarticle}$(GL)\input test-nosplit' \
   pdflatex:test-hyperref-nosplit-first-pdflatex:'\def\TPFfirst{1}\def\TPFhyperref{1}\input test-nosplit' \
   lualatex:test-hyperref-nosplit-first-lualatex:'\def\TPFfirst{1}\def\TPFhyperref{1}\input test-nosplit' \
   pdflatex:test-tagging-nosplit-pdflatex:'\def\TPFfile{test-nosplit}\input test-tagging' \
@@ -205,6 +238,11 @@ NESTED := \
   lualatex:test-nested-ltjsarticle-lualatex:'\def\CLS{ltjsarticle}\input test-nested' \
   platex:test-nested-platex:'\def\CLS{jarticle}\input test-nested' \
   uplatex:test-nested-uplatex:'\def\CLS{ujarticle}\input test-nested' \
+  pdflatex:test-nested-global-pdflatex:'$(GL)\input test-nested' \
+  lualatex:test-nested-global-lualatex:'$(GL)\input test-nested' \
+  platex:test-nested-global-platex:'\def\CLS{jarticle}$(GL)\input test-nested' \
+  pdflatex:test-tagging-nested-global-pdflatex:'$(GL)\def\TPFfile{test-nested}\input test-tagging' \
+  lualatex:test-tagging-nested-global-lualatex:'$(GL)\def\TPFfile{test-nested}\input test-tagging' \
   pdflatex:test-hyperref-nested-pdflatex:'\def\TPFhyperref{1}\input test-nested' \
   lualatex:test-hyperref-nested-lualatex:'\def\TPFhyperref{1}\input test-nested' \
   pdflatex:test-tagging-nested-pdflatex:'\def\TPFfile{test-nested}\input test-tagging' \
@@ -220,9 +258,11 @@ HASTNB := $(wildcard $(TNB)/tcbnestbreak.sty)
 
 ## "<case>:<error message>" of test-errors.tex (pdflatex)
 ERRORS := \
-  float:"cannot be used with" \
   after:"no longer" \
+  tcbset:"no longer" \
   value:"takes" \
+  empty:"takes" \
+  upper:"takes" \
   defined:"is already"
 
 .PHONY: test
@@ -230,6 +270,7 @@ test:
 	@set -e; \
 	$(if $(TEXBIN),export PATH="$(TEXBIN):$$PATH";) \
 	echo "== `pdflatex --version | head -1`"; \
+	tlyear=`pdflatex --version | sed -n '1s/.*TeX Live \([0-9][0-9]*\).*/\1/p'`; \
 	if kpsewhich pxpgftate.sty >/dev/null 2>&1; then pxp=kpse; \
 	elif [ -f $(PXPGFTATE)/pxpgftate.sty ]; then pxp=$(PXPGFTATE); \
 	else pxp=; fi; \
@@ -240,6 +281,9 @@ test:
 	for t in $(TESTS) $(NOSPLIT) $(if $(HASTNB),$(NESTED)); do \
 	  eng=$${t%%:*}; rest=$${t#*:}; job=$${rest%%:*}; in=$${rest#*:}; \
 	  echo "== $$eng $$job"; \
+	  case $$job in test-tagging-*) \
+	    if [ "$${tlyear:-9999}" -lt 2026 ]; then echo "   skipped: tagging is tested with TeX Live 2026 or later"; continue; fi;; \
+	  esac; \
 	  ti=.; case $$job in test-*nested-*) ti="$$ti:$(TNB)";; esac; \
 	  case $$job in test-tate-*platex) \
 	    case "$$pxp" in "") echo "   skipped: no pxpgftate.sty"; continue;; kpse) ;; *) ti="$$ti:$$pxp";; esac;; \
@@ -282,7 +326,7 @@ test:
 	  esac; \
 	  case $$job in test-tagging-*platex|test-tagging-japanese-*) ;; test-tagging-*) \
 	    tags=`texlua test-tagging.lua $$job.pdf`; echo "$$tags" >>$$job.term; \
-	    case $$job in test-tagging-breakable-*|test-tagging-nosplit-*) want=0;; test-tagging-nested-*|test-tagging-key-*) want=1;; *) want=2;; esac; \
+	    case $$job in test-tagging-breakable-*|test-tagging-nosplit-*|test-tagging-key-libs-*) want=0;; test-tagging-nested-*|test-tagging-key-*) want=1;; *) want=2;; esac; \
 	    echo "$$tags" | grep -q "^TPF-TAGS: [1-9][0-9]* paired, $$want unpaired" || \
 	      { echo "$$tags"; echo "NG: want $$want unpaired footnote mark(s) in $$job.pdf"; exit 1; };; \
 	  esac; \
@@ -299,6 +343,6 @@ test:
 .PHONY: clean
 clean: ## Clean this repository
 	rm -rf tcbpagefootnote.zip tcbpagefootnote
-	rm -f *.aux *.log *.out *.toc *.dvi *.xdv *.synctex.gz *.term
+	rm -f *.aux *.log *.out *.toc *.dvi *.xdv *.synctex.gz *.term *.listing
 	rm -f test-*.pdf
 	find . -type f -name "*~" -delete
